@@ -34,7 +34,7 @@ public class KeySMS
 	{
 		this.options = new HashMap<String, Serializable>();
 		this.options.put("host", "app.keysms.no");
-		this.options.put("scheme", "http");
+		this.options.put("scheme", "https");
 	}
 
 	/**
