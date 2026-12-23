@@ -1,4 +1,6 @@
-# KeySMS HTTP API
+# KeySMS HTTPS API
+
+Send requests directly to `https://app.keysms.no` on port 443. Update any existing HTTP URLs in your client configuration.
 
 ## Request signing
 
@@ -17,6 +19,8 @@ The following straight forward PHP code describes the required post data:
 
 ## API methods
 
+Set `USERNAME` to your API username and `SIGNATURE` to the signature for the exact JSON string in each example.
+
 ### Send message (POST /messages)
 
 Supports the following arguments:
@@ -27,12 +31,17 @@ Supports the following arguments:
 * `time` A timestamp in the future to send at. Defaults to now
 * `date` A date in the future to send at. Defaults to today
 
-> curl -XPOST https://app.keysms.no/messages -d payload='{"message":"Hello world", "receivers":["99999999"]}' -d signature="your generated sign key" -d username="me"
+```sh
+curl https://app.keysms.no/messages \
+  --data-urlencode 'payload={"message":"Hello world","receivers":["99999999"],"sender":"Example"}' \
+  --data-urlencode "signature=$SIGNATURE" \
+  --data-urlencode "username=$USERNAME"
+```
 
 #### Errors
 The following errors may be returned
 
-### Get account info (GET /auth/current)
+### Get account info (POST /auth/current.json)
 
 Supports the following arguments:
 
@@ -43,7 +52,12 @@ Supports the following arguments:
 * `aliases`     bool Return aliases
 * `keywords`    bool Return keywords
 
-> curl -XPOST https://app.keysms.no/messages -d user=1 -d account=0 -d groups=1 -d signature="foo" -d username="bar"
+```sh
+curl https://app.keysms.no/auth/current.json \
+  --data-urlencode 'payload={"user":true,"account":true}' \
+  --data-urlencode "signature=$SIGNATURE" \
+  --data-urlencode "username=$USERNAME"
+```
 
 ## Clients
 
