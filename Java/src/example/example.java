@@ -15,6 +15,10 @@ public class example {
 		// Read credentials from environment variables rather than hardcoding them
 		String userName 	= System.getenv("KEYSMS_USERNAME");		// Username used to authenticate with
 		String apiKey		= System.getenv("KEYSMS_API_KEY");		// API key obtained through settings at app.keysms.no
+		if (userName == null || userName.trim().isEmpty() || apiKey == null || apiKey.trim().isEmpty()) {
+			System.err.println("Error: KEYSMS_USERNAME and KEYSMS_API_KEY environment variables must be set.");
+			System.exit(1);
+		}
 		String message 		= "SMS to myself";
 		String[] receivers 	= {"99999999"};
 		//String[] receivers 	= {"99999998", "99999999"};			// Could be several receivers

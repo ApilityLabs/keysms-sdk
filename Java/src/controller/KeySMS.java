@@ -43,6 +43,9 @@ public class KeySMS
 	 */
 	public void auth(String userName, String apiKey)
 	{
+		if (userName == null || userName.trim().isEmpty() || apiKey == null || apiKey.trim().isEmpty()) {
+			throw new IllegalArgumentException("Username and API key must not be null or empty");
+		}
 		HashMap<String, String> auth = new HashMap<String, String>();
 		auth.put("username", userName);
 		auth.put("apiKey", apiKey);
