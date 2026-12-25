@@ -129,30 +129,34 @@ namespace KeySMSLibrary
         }
 
         protected String call(String uri, String payload)
-        {            
-            WebRequest request = WebRequest.Create(uri);            
+        {
+            if (String.IsNullOrEmpty(payload))
+                throw new ArgumentException("Payload cannot be empty", "payload");
+
+            // Ensure TLS 1.2 (SecurityProtocolType.Tls12 == 3072) is enabled on legacy .NET runtimes
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
+
+            WebRequest request = WebRequest.Create(uri);
             request.Method = "POST";
             request.ContentType = "application/x-www-form-urlencoded";
+            request.Timeout = 30000;
 
             String parameterString = "payload=" + HttpUtility.UrlEncode(payload) + "&signature=" + sign(payload) + "&username=" + HttpUtility.UrlEncode(username);
-            
+
             byte[] byteArray = Encoding.UTF8.GetBytes(parameterString);
             request.ContentLength = byteArray.Length;
-                                                
-            Stream dataStream = request.GetRequestStream();            
-            dataStream.Write(byteArray, 0, byteArray.Length);            
-            dataStream.Close();
-            
-            WebResponse response = request.GetResponse();                                    
-            dataStream = response.GetResponseStream();            
-            StreamReader reader = new StreamReader(dataStream);            
-            string responseFromServer = reader.ReadToEnd();
-                                    
-            reader.Close();
-            dataStream.Close();
-            response.Close();
 
-            return responseFromServer;
+            using (Stream dataStream = request.GetRequestStream())
+            {
+                dataStream.Write(byteArray, 0, byteArray.Length);
+            }
+
+            using (WebResponse response = request.GetResponse())
+            using (Stream responseStream = response.GetResponseStream())
+            using (StreamReader reader = new StreamReader(responseStream, Encoding.UTF8))
+            {
+                return reader.ReadToEnd();
+            }
         }
     }
 
@@ -209,18 +213,11 @@ namespace KeySMSLibrary
     {
         public static string Serialize<T>(this T data)
         {
-            try
+            DataContractJsonSerializer serializer = new DataContractJsonSerializer(typeof(T));
+            using (var stream = new MemoryStream())
             {
-                DataContractJsonSerializer serializer = new DataContractJsonSerializer(typeof(T));
-                var stream = new MemoryStream();
                 serializer.WriteObject(stream, data);
-                string jsonData = Encoding.UTF8.GetString(stream.ToArray(), 0, (int)stream.Length);
-                stream.Close();
-                return jsonData;
-            }
-            catch
-            {
-                return "";
+                return Encoding.UTF8.GetString(stream.ToArray(), 0, (int)stream.Length);
             }
         }
         public static T Deserialize<T>(this string jsonData)
