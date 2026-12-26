@@ -2,7 +2,7 @@
 
 The client sends requests to `https://app.keysms.no` by default.
 
-To upgrade, replace [KeySMS.class](bin/controller/KeySMS.class) or rebuild your application with the updated [KeySMS.java](src/controller/KeySMS.java). Remove any override that sets the `scheme` option to `http`. Use a Java runtime configured for TLS 1.2 or later.
+To upgrade, rebuild your application with the updated [KeySMS.java](src/controller/KeySMS.java). Remove any override that sets the `scheme` option to `http`. Use a Java runtime configured for TLS 1.2 or later.
 
 ### Send message
 

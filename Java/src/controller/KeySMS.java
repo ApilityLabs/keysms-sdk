@@ -25,7 +25,7 @@ public class KeySMS
 	private static final int CONNECT_TIMEOUT_MS = 10000;
 	private static final int READ_TIMEOUT_MS = 30000;
 
-	private HashMap<String, Serializable> options;
+	public HashMap<String, Serializable> options;
 	private String message;
 
 	/**
