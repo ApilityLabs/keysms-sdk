@@ -30,7 +30,8 @@ public class example {
 		keySms.auth(userName, apiKey);								// Define what user to authenticate with.
 //		Object response = keySms.sms(message, receivers, date, time);
 		Object response = keySms.sms(message, receivers);
-		System.out.println(response);
+		// Avoid logging full response payloads containing SMS bodies/phone numbers in production
+		System.out.println(response != null ? "Request completed." : "Request failed.");
 	}
 
 }

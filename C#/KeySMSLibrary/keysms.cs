@@ -133,13 +133,16 @@ namespace KeySMSLibrary
             if (String.IsNullOrEmpty(payload))
                 throw new ArgumentException("Payload cannot be empty", "payload");
 
-            // Ensure TLS 1.2 (SecurityProtocolType.Tls12 == 3072) is enabled on legacy .NET runtimes
-            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
+            // On legacy .NET runtimes that explicitly pin older protocols (non-zero mask), require TLS 1.2 (3072)
+            if (ServicePointManager.SecurityProtocol != (SecurityProtocolType)0)
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
 
-            WebRequest request = WebRequest.Create(uri);
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(uri);
             request.Method = "POST";
             request.ContentType = "application/x-www-form-urlencoded";
             request.Timeout = 30000;
+            request.ReadWriteTimeout = 30000;
+            request.AllowAutoRedirect = false;
 
             String parameterString = "payload=" + HttpUtility.UrlEncode(payload) + "&signature=" + sign(payload) + "&username=" + HttpUtility.UrlEncode(username);
 
@@ -222,17 +225,13 @@ namespace KeySMSLibrary
         }
         public static T Deserialize<T>(this string jsonData)
         {
-            try
+            if (String.IsNullOrEmpty(jsonData))
+                throw new ArgumentException("JSON payload cannot be empty", "jsonData");
+
+            DataContractJsonSerializer deserializer = new DataContractJsonSerializer(typeof(T));
+            using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(jsonData)))
             {
-                DataContractJsonSerializer deserializer = new DataContractJsonSerializer(typeof(T));
-                var stream = new MemoryStream(Encoding.UTF8.GetBytes(jsonData));
-                T data = (T)deserializer.ReadObject(stream);
-                stream.Close();
-                return data;
-            }
-            catch
-            {
-                return default(T);
+                return (T)deserializer.ReadObject(stream);
             }
         }
     }

@@ -26,7 +26,6 @@ public class KeySMS
 	private static final int READ_TIMEOUT_MS = 30000;
 
 	public HashMap<String, Serializable> options;
-	private String message;
 
 	/**
 	 * Constructor, defines what address to connect to and other options
@@ -64,15 +63,14 @@ public class KeySMS
 	 * Send an SMS some time in the future.
 	 */
 	public Object sms(String message, String[] receivers, String date, String time) {
-		this.message = message;
-		String response = this.call("/messages", receivers, date, time);
+		String response = this.call("/messages", message, receivers, date, time);
 		return response;
 	}
 
 	/**
 	 * Abstracts making HTTPS calls to the KeySMS API
 	 */
-	private String call(String inputUrl, String[] receivers, String date, String time)
+	private String call(String inputUrl, String message, String[] receivers, String date, String time)
 	{
 		JSONArray jsonArray = new JSONArray();
 		for (String tlf : receivers)
