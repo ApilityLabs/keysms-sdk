@@ -44,6 +44,10 @@ class KeySMS
     public function __construct(array $options = array())
     {
         $this->_options = $options + $this->_options;
+        if (strtolower((string) $this->_options['scheme']) !== 'https') {
+            throw new InvalidArgumentException('Only HTTPS is supported for KeySMS API requests');
+        }
+        $this->_options['scheme'] = 'https';
     }
 
     /**
@@ -111,6 +115,9 @@ class KeySMS
      */
     public function deleteMessage($id, array $options = array())
     {
+        if (!is_string($id) || !preg_match('/^[0-9a-f]{24}$/i', $id)) {
+            throw new InvalidArgumentException('Invalid message id');
+        }
         $options += array(
             'format' => 'array'
         );
@@ -120,7 +127,7 @@ class KeySMS
         $payload = array('_id' => $id);
         $payload += $options;
 
-        $response = $this->_call('/messages/destroy/' . $id, 'POST', $payload);
+        $response = $this->_call('/messages/destroy/' . rawurlencode($id), 'POST', $payload);
         return $this->cast($response, $format);
     }
 
@@ -143,8 +150,11 @@ class KeySMS
 
         curl_setopt($conn, CURLOPT_URL, $requestURL);
         curl_setopt($conn, CURLOPT_TIMEOUT, self::TIMEOUT);
+        curl_setopt($conn, CURLOPT_CONNECTTIMEOUT, 10);
         curl_setopt($conn, CURLOPT_PORT, $this->getPort());
         curl_setopt($conn, CURLOPT_RETURNTRANSFER, 1);
+        curl_setopt($conn, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($conn, CURLOPT_SSL_VERIFYHOST, 2);
 
         curl_setopt($conn, CURLOPT_CUSTOMREQUEST, strtoupper($method));
 
@@ -155,8 +165,10 @@ class KeySMS
         curl_setopt($conn, CURLOPT_POSTFIELDS, compact('payload','signature','username'));
 
         $data = curl_exec($conn);
-        if ($data !== false)
+        if ($data !== false) {
+            curl_close($conn);
             return $data;
+        }
         else
         {
             /**
@@ -164,13 +176,14 @@ class KeySMS
              * http://curl.haxx.se/libcurl/c/libcurl-errors.html
              */
             $errno = curl_errno($conn);
+            curl_close($conn);
             switch ($errno)
             {
                 case CURLE_FAILED_INIT:
                     $error = "Internal cUrl error?";
                     break;
                 case CURLE_URL_MALFORMAT:
-                    $error = "Malformed URL [$requestURL] -d " . json_encode($payload);
+                    $error = "Malformed URL [$requestURL]";
                     break;
                 case CURLE_COULDNT_RESOLVE_PROXY:
                     $error = "Couldnt resolve proxy";

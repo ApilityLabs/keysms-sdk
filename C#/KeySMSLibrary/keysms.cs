@@ -129,30 +129,37 @@ namespace KeySMSLibrary
         }
 
         protected String call(String uri, String payload)
-        {            
-            WebRequest request = WebRequest.Create(uri);            
+        {
+            if (String.IsNullOrEmpty(payload))
+                throw new ArgumentException("Payload cannot be empty", "payload");
+
+            // On legacy .NET runtimes that explicitly pin older protocols (non-zero mask), require TLS 1.2 (3072)
+            if (ServicePointManager.SecurityProtocol != (SecurityProtocolType)0)
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(uri);
             request.Method = "POST";
             request.ContentType = "application/x-www-form-urlencoded";
+            request.Timeout = 30000;
+            request.ReadWriteTimeout = 30000;
+            request.AllowAutoRedirect = false;
 
             String parameterString = "payload=" + HttpUtility.UrlEncode(payload) + "&signature=" + sign(payload) + "&username=" + HttpUtility.UrlEncode(username);
-            
+
             byte[] byteArray = Encoding.UTF8.GetBytes(parameterString);
             request.ContentLength = byteArray.Length;
-                                                
-            Stream dataStream = request.GetRequestStream();            
-            dataStream.Write(byteArray, 0, byteArray.Length);            
-            dataStream.Close();
-            
-            WebResponse response = request.GetResponse();                                    
-            dataStream = response.GetResponseStream();            
-            StreamReader reader = new StreamReader(dataStream);            
-            string responseFromServer = reader.ReadToEnd();
-                                    
-            reader.Close();
-            dataStream.Close();
-            response.Close();
 
-            return responseFromServer;
+            using (Stream dataStream = request.GetRequestStream())
+            {
+                dataStream.Write(byteArray, 0, byteArray.Length);
+            }
+
+            using (WebResponse response = request.GetResponse())
+            using (Stream responseStream = response.GetResponseStream())
+            using (StreamReader reader = new StreamReader(responseStream, Encoding.UTF8))
+            {
+                return reader.ReadToEnd();
+            }
         }
     }
 
@@ -209,33 +216,22 @@ namespace KeySMSLibrary
     {
         public static string Serialize<T>(this T data)
         {
-            try
+            DataContractJsonSerializer serializer = new DataContractJsonSerializer(typeof(T));
+            using (var stream = new MemoryStream())
             {
-                DataContractJsonSerializer serializer = new DataContractJsonSerializer(typeof(T));
-                var stream = new MemoryStream();
                 serializer.WriteObject(stream, data);
-                string jsonData = Encoding.UTF8.GetString(stream.ToArray(), 0, (int)stream.Length);
-                stream.Close();
-                return jsonData;
-            }
-            catch
-            {
-                return "";
+                return Encoding.UTF8.GetString(stream.ToArray(), 0, (int)stream.Length);
             }
         }
         public static T Deserialize<T>(this string jsonData)
         {
-            try
+            if (String.IsNullOrEmpty(jsonData))
+                throw new ArgumentException("JSON payload cannot be empty", "jsonData");
+
+            DataContractJsonSerializer deserializer = new DataContractJsonSerializer(typeof(T));
+            using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(jsonData)))
             {
-                DataContractJsonSerializer deserializer = new DataContractJsonSerializer(typeof(T));
-                var stream = new MemoryStream(Encoding.UTF8.GetBytes(jsonData));
-                T data = (T)deserializer.ReadObject(stream);
-                stream.Close();
-                return data;
-            }
-            catch
-            {
-                return default(T);
+                return (T)deserializer.ReadObject(stream);
             }
         }
     }

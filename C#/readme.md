@@ -2,7 +2,7 @@
 
 The client uses `https://app.keysms.no` for messages and account information.
 
-To upgrade, replace [KeySMSLibrary.dll](KeySMSLibrary/bin/Release/KeySMSLibrary.dll) or rebuild from the updated [source](KeySMSLibrary/). Recompile any subclasses that reference the URI constants directly. Make sure your application and operating system support TLS 1.2 or later.
+To upgrade, rebuild the library from the updated [source](KeySMSLibrary/). Recompile any subclasses that reference the URI constants directly. Make sure your application and operating system support TLS 1.2 or later.
 
 ### Send message
 
